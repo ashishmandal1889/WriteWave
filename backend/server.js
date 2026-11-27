@@ -1,12 +1,14 @@
 import app from './src/app.js';
 import config from './src/config/environment.js';
 import connectDB from './src/config/db.js';
+import { seedDatabase } from './src/utils/seeder.js';
 
 const PORT = config.port;
 
 // Connect to MongoDB and start HTTP listener
 const startServer = async () => {
   await connectDB();
+  await seedDatabase();
 
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`===============================================`);

@@ -59,9 +59,14 @@ export const Login = () => {
       });
       navigate(redirectPath, { replace: true });
     } catch (err) {
-      const message =
-        err.response?.data?.message ||
-        'Unable to connect to authentication server. Please ensure your backend API is running.';
+      let message = err.response?.data?.message;
+      if (!message) {
+        if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
+          message = 'The server is taking longer than expected to respond (waking up from cold start). Please click Retry in a few seconds.';
+        } else {
+          message = 'Unable to connect to authentication server. Please ensure your backend API is running.';
+        }
+      }
       setApiError(message);
     } finally {
       setIsSubmitting(false);

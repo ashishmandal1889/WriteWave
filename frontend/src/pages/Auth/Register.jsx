@@ -71,9 +71,14 @@ export const Register = () => {
       });
       navigate('/my-blogs', { replace: true });
     } catch (err) {
-      const message =
-        err.response?.data?.message ||
-        'Unable to register account. Please check your network connection and verify your backend API is running.';
+      let message = err.response?.data?.message;
+      if (!message) {
+        if (err.code === 'ECONNABORTED' || err.message?.includes('timeout')) {
+          message = 'The server is taking longer than expected to respond (waking up from cold start). Please click Retry in a few seconds.';
+        } else {
+          message = 'Unable to register account. Please check your network connection and verify your backend API is running.';
+        }
+      }
       setApiError(message);
     } finally {
       setIsSubmitting(false);

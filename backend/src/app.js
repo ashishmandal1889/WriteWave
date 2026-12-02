@@ -7,6 +7,18 @@ import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
 
+// Trust proxy when running behind Render reverse proxy
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+// Basic security headers
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 // Enable CORS with environment-driven options
 app.use(cors(corsOptions));
 

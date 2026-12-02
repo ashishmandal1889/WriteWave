@@ -8,8 +8,16 @@ import Comment from '../models/Comment.js';
 
 export const seedDatabase = async () => {
   try {
+    const isCliRun = process.argv[1]?.endsWith('seeder.js');
     if (mongoose.connection.readyState === 0) {
+      if (!isCliRun || !config.mongoUri) {
+        console.log('Skipping database seed: MongoDB is not connected.');
+        return;
+      }
       await mongoose.connect(config.mongoUri);
+    }
+    if (mongoose.connection.readyState !== 1) {
+      return;
     }
 
     console.log('🌱 Checking database for existing content...');

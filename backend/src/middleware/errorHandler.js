@@ -1,5 +1,4 @@
 import config from '../config/environment.js';
-import AppError from '../utils/AppError.js';
 
 /**
  * 404 Not Found Handler for unmatched routes
@@ -27,6 +26,27 @@ export const errorHandler = (err, req, res, next) => {
     message = 'Malformed JSON in request body';
   }
 
+  // Handle Mongoose validation errors
+  if (err.name === 'ValidationError') {
+    statusCode = 400;
+    const messages = Object.values(err.errors || {}).map((val) => val.message);
+    message = messages[0] || 'Validation failed';
+    errors = messages;
+  }
+
+  // Handle Mongoose invalid ObjectId errors
+  if (err.name === 'CastError') {
+    statusCode = 400;
+    message = `Invalid ${err.path || 'identifier'}`;
+  }
+
+  // Handle Mongoose duplicate key errors
+  if (err.code === 11000) {
+    statusCode = 400;
+    const field = Object.keys(err.keyValue || {})[0] || 'field';
+    message = `An account or record with this ${field} already exists`;
+  }
+
   // Handle express-validator or custom validation array
   if (Array.isArray(err.array ? err.array() : err.errors)) {
     statusCode = 400;
@@ -34,9 +54,8 @@ export const errorHandler = (err, req, res, next) => {
     errors = err.array ? err.array() : err.errors;
   }
 
-  // Log unexpected internal errors in development
   if (statusCode === 500 && config.nodeEnv === 'development') {
-    console.error('🔥 [Unhandled Error]:', err);
+    console.error('[Unhandled Error]:', err);
   }
 
   const response = {

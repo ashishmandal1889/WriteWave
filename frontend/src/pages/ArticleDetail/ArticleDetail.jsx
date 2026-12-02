@@ -54,9 +54,9 @@ export const ArticleDetail = () => {
         const data = await articleService.getArticleBySlugOrId(articleParam);
         if (isMounted) {
           setArticle(data);
-          setIsLiked(Boolean(data?.isLiked));
+          setIsLiked(Boolean(data?.hasLiked ?? data?.isLiked));
           setLikesCount(data?.likesCount || 0);
-          setIsBookmarked(Boolean(data?.isBookmarked));
+          setIsBookmarked(Boolean(data?.hasBookmarked ?? data?.isBookmarked));
 
           // Fetch comments for this article ID
           const articleId = data?._id || data?.id;
@@ -101,8 +101,13 @@ export const ArticleDetail = () => {
 
     try {
       const res = await likeService.toggleArticleLike(articleId);
-      setIsLiked(res?.liked);
-      setLikesCount((prev) => (res?.liked ? prev + 1 : Math.max(0, prev - 1)));
+      const liked = Boolean(res?.hasLiked ?? res?.liked);
+      setIsLiked(liked);
+      if (typeof res?.likesCount === 'number') {
+        setLikesCount(res.likesCount);
+      } else {
+        setLikesCount((prev) => (liked ? prev + 1 : Math.max(0, prev - 1)));
+      }
     } catch {
       // Revert or show nothing
     }
@@ -119,7 +124,7 @@ export const ArticleDetail = () => {
 
     try {
       const res = await bookmarkService.toggleBookmark(articleId);
-      setIsBookmarked(res?.bookmarked);
+      setIsBookmarked(Boolean(res?.isBookmarked ?? res?.bookmarked));
     } catch {
       // Handle error quietly
     }
@@ -457,9 +462,12 @@ export const ArticleDetail = () => {
             {comments.length > 0 ? (
               comments.map((comment) => {
                 const commentId = comment._id || comment.id;
-                const cAuthorName = comment.author?.fullName || 'Reader';
-                const cAuthorUsername = comment.author?.username || '';
-                const isAuthor = user && (user._id === comment.author?._id || user.id === comment.author?.id);
+                const commentUser = comment.user || comment.author;
+                const cAuthorName = commentUser?.fullName || 'Reader';
+                const cAuthorUsername = commentUser?.username || '';
+                const currentUserId = user?._id || user?.id;
+                const commentUserId = commentUser?._id || commentUser?.id;
+                const isAuthor = Boolean(currentUserId && commentUserId && currentUserId === commentUserId);
 
                 return (
                   <div key={commentId} className="comment-card card">

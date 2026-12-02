@@ -7,6 +7,16 @@ const PORT = config.port;
 
 // Connect to MongoDB and start HTTP listener
 const startServer = async () => {
+  if (config.isProduction) {
+    const missingVars = [];
+    if (!config.mongoUri) missingVars.push('MONGODB_URI');
+    if (!config.jwtSecret) missingVars.push('JWT_SECRET');
+    if (!config.clientUrl) missingVars.push('CLIENT_URL');
+    if (missingVars.length > 0) {
+      console.error(`Missing required production environment variable(s): ${missingVars.join(', ')}`);
+    }
+  }
+
   await connectDB();
   await seedDatabase();
 
